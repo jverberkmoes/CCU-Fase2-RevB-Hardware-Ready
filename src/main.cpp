@@ -124,6 +124,10 @@ float g_fan1Buf[5] = {0,0,0,0,0};
 float g_fan2Buf[5] = {0,0,0,0,0};
 uint8_t g_fanBufIdx = 0;
 uint32_t g_lastRpmCalcMs = 0;
+// FIX 13-12 diagnose: laatste meet-fout per sensor (0 = ok)
+volatile int g_sht1Err = -1;
+volatile int g_sht2Err = -1;
+static uint32_t g_lastStallKickMs = 0;
 
 static float median5(float *b) {
   float s[5]; memcpy(s, b, sizeof(s));
@@ -178,8 +182,13 @@ inline uint32_t pctToDutyHeater(uint8_t pct) {
 
 void initPwm() {
   // FIX 1: 2 verschillende frequenties!
-  ledcAttach(FAN_PIN, LEDC_FREQ_FAN, LEDC_BITS_FAN);
-  ledcAttach(HEATER_PIN, LEDC_FREQ_HEATER, LEDC_BITS_HEATER);
+  // FIX 13-12: ledcAttach() geeft bool terug. Bij 12-bit @ 25kHz faalde dit stil.
+  // Nu 10-bit in config.h, dit moet true zijn. Check Serial Monitor!
+  bool fanOk = ledcAttach(FAN_PIN, LEDC_FREQ_FAN, LEDC_BITS_FAN);
+  bool heatOk = ledcAttach(HEATER_PIN, LEDC_FREQ_HEATER, LEDC_BITS_HEATER);
+  Serial.printf("[PWM] Fan attach=%d (GPIO%d %dHz %d-bit) Heater attach=%d\n",
+    fanOk ? 1 : 0, FAN_PIN, LEDC_FREQ_FAN, LEDC_BITS_FAN, heatOk ? 1 : 0);
+  if (!fanOk) appendLog("[ERROR] LEDC fan attach FAILED - fans krijgen geen PWM!");
   ledcWrite(FAN_PIN, 0);
   ledcWrite(HEATER_PIN, 0);
 }
@@ -212,8 +221,17 @@ void applyOutputs() {
   } else { g_heaterRampPct = heaterTarget; g_heaterRampLastMs = nowMs; }
 
   uint8_t fanTarget = S.fanCmdPct;
+  // Kick 1: opstarten vanuit 0 (nu ook bij baseline 15%, thresh=12 in config.h)
   if (g_fanAppliedPct == 0 && fanTarget >= FAN_KICK_THRESH_PCT && FAN_KICK_MS > 0)
     g_fanKickUntilMs = nowMs + FAN_KICK_MS;
+  // Kick 2 - FIX 13-12: fans bevolen maar beide RPM=0 -> ze staan stil (stiction).
+  // Elke 5 sec opnieuw 0,5 sec 100% kick, anders komen ze nooit los.
+  if (fanTarget > 0 && g_fan1Rpm == 0 && g_fan2Rpm == 0 && nowMs > 10000 &&
+      nowMs - g_lastStallKickMs > 5000 && FAN_KICK_MS > 0) {
+    g_lastStallKickMs = nowMs;
+    g_fanKickUntilMs = nowMs + FAN_KICK_MS;
+    Serial.println("[FAN] Stall-kick: bevolen maar RPM=0, 100% kick 500ms");
+  }
   uint8_t fanOut = (nowMs < g_fanKickUntilMs) ? 100 : fanTarget;
   if (fanOut > 0 && fanOut < FAN_MIN_PCT) fanOut = FAN_MIN_PCT;
   g_fanAppliedPct = fanOut;
@@ -372,6 +390,9 @@ void handleStatus() {
   doc["setpoint_C"] = state.tempSetpoint;
   doc["hum_setpoint_pct"] = state.humSetpoint;
   doc["fan_pct"] = S.fanCmdPct;
+  doc["fan_applied_pct"] = (int)g_fanAppliedPct; // FIX 13-12: wat echt op GPIO11 staat (100% tijdens kick)
+  doc["sensor1_err"] = (int)g_sht1Err;
+  doc["sensor2_err"] = (int)g_sht2Err;
   doc["fan2_pct"] = S.fanCmdPct; // Fase 2: 1 PWM-signaal (GPIO11) stuurt beide fans gelijk aan
   doc["sensor1_temp_C"] = state.sensor1Temp;
   doc["sensor1_rh_pct"] = state.sensor1Hum;
@@ -502,9 +523,11 @@ void handleHistory() {
 }
 void logInfoSnapshot() {
   char buf[160];
-  snprintf(buf, sizeof(buf), "T=%.1fC RH=%.1f%% SP=%.1fC Fan=%u%% Heater=%u%% Faults=0x%08lX Latch=%d",
-    state.currentTemp, state.currentHum, state.tempSetpoint, S.fanCmdPct, S.heaterCmdPct,
-    (unsigned long)S.faults, S.faultLatched);
+  // FIX 13-12: S1/S2 apart loggen + fan toegepast, anders is S2-storing onzichtbaar in /log
+  snprintf(buf, sizeof(buf), "T=%.1fC RH=%.1f%% SP=%.1fC Fan=%u%%(toegepast %u%%) Heater=%u%% Faults=0x%08lX Latch=%d S1=%.1f/%.0f S2=%.1f/%.0f S2err=%d",
+    state.currentTemp, state.currentHum, state.tempSetpoint, S.fanCmdPct, g_fanAppliedPct, S.heaterCmdPct,
+    (unsigned long)S.faults, S.faultLatched,
+    state.sensor1Temp, state.sensor1Hum, state.sensor2Temp, state.sensor2Hum, (int)g_sht2Err);
   appendLog(String("[INFO] ") + buf);
 }
 void appendHistoryRecord() {
@@ -662,8 +685,15 @@ void loop() {
   if (now - lastSensorMs >= 2000) {
     lastSensorMs = now;
     float t1=NAN, h1=NAN, t2=NAN, h2=NAN;
-    if (sht45_1.measureHighPrecision(t1, h1) == 0) { state.sensor1Temp=t1; state.sensor1Hum=h1; }
-    if (sht45_2.measureHighPrecision(t2, h2) == 0) { state.sensor2Temp=t2; state.sensor2Hum=h2; }
+    // FIX 13-12: foutcode bewaren, anders zie je in /status nooit WAAROM S2 leeg blijft.
+    // 0 = ok. Elke andere waarde = I2C / sensor fout, S2 blijft dan op oude waarde / NAN.
+    int e1 = sht45_1.measureHighPrecision(t1, h1);
+    int e2 = sht45_2.measureHighPrecision(t2, h2);
+    g_sht1Err = e1; g_sht2Err = e2;
+    if (e1 == 0) { state.sensor1Temp=t1; state.sensor1Hum=h1; }
+    else if (e1 != -1) { Serial.printf("[SHT1] meet-fout err=%d\n", e1); }
+    if (e2 == 0) { state.sensor2Temp=t2; state.sensor2Hum=h2; }
+    else { Serial.printf("[SHT2] meet-fout err=%d (S2 Temp/RV blijven --.-)\n", e2); }
     if (isfinite(state.sensor1Temp) && isfinite(state.sensor2Temp))
       state.currentTemp = (state.sensor1Temp + state.sensor2Temp)/2.0f;
     else if (isfinite(state.sensor1Temp)) state.currentTemp = state.sensor1Temp;

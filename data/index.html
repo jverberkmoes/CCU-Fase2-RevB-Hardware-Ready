@@ -66,9 +66,21 @@
       <div class="grid">
         <div class="kv"><label>Fan 1</label><div><strong id="fan">--</strong> %</div></div>
         <div class="kv"><label>Fan 2</label><div><strong id="fan2Pct">--</strong> %</div></div>
+        <div class="kv"><label>Fan toegepast (GPIO11)</label><div><strong id="fanApplied">--</strong> %</div></div>
+        <div class="kv"><label>Sensor 2 foutcode</label><div><strong id="s2Err">--</strong> <small>(0 = ok)</small></div></div>
         <div class="kv"><label>Fan 1 RPM</label><div><strong id="fanRpm">--</strong> RPM</div></div>
         <div class="kv"><label>Fan 2 RPM</label><div><strong id="fan2Rpm">--</strong> RPM</div></div>
       </div>
+    </div>
+
+
+    <div class="card">
+      <h2>Fan test — alleen voor testen</h2>
+      <p><small>Zet de regeling 30 sec opzij (override). Daarna neemt de regeling het weer over. Heat blijft op 0.</small></p>
+      <div class="buttonblue"><a href="#" id="fanTest50">Fan test 50%</a></div>
+      <div class="buttonblue"><a href="#" id="fanTest100">Fan test 100%</a></div>
+      <div class="buttonblue"><a href="#" id="fanTestStop">Stop test (terug naar regeling)</a></div>
+      <small id="fanTestMsg"></small>
     </div>
 
     <div class="card">
@@ -111,7 +123,7 @@
     </div>
 
     <footer>
-      <a>© Arcnick Welding BV — Created by Jos Verberkmoes - Distrian - Version: 2026-12-11 v1.1 (2 sensoren + fault-fix)</a>
+      <a>© Arcnick Welding BV — Created by Jos Verberkmoes - Distrian - Version: 2026-12-13 v1.2 (fan-fix + S2 diagnose + fan test)</a>
     </footer>
   </main>
 
@@ -164,6 +176,8 @@ async function loadStatus(){
     // fallback naar fan_pct zodat oude firmware ook blijft werken.
     setText('fan', fmt0(j.fan_pct));
     setText('fan2Pct', fmt0(j.fan2_pct !== undefined ? j.fan2_pct : j.fan_pct));
+    setText('fanApplied', fmt0(j.fan_applied_pct));
+    setText('s2Err', (j.sensor2_err !== undefined) ? String(j.sensor2_err) : '--');
     setText('fanRpm', fmt0(j.fan_rpm));
     setText('fan2Rpm', fmt0(j.fan2_rpm));
     setText('heat', fmt0(j.heater_pct));
@@ -191,6 +205,28 @@ async function loadStatus(){
     // stil falen, vorige waarden blijven staan
   }
 }
+
+
+// Fan test knoppen - FIX 13-12, voor gericht testen zonder URL te typen
+async function fanTest(pct){
+  const msg = document.getElementById('fanTestMsg');
+  try{
+    const r = await fetch('/test/pwm?fan=' + pct + '&heat=0');
+    msg.textContent = r.ok ? ('Fan test ' + pct + '% gestart (30 sec override). Kijk nu of de fans draaien + wat Fan toegepast zegt.') : ('Test mislukt: ' + r.status);
+    loadStatus();
+  }catch(e){ msg.textContent = 'Fout tijdens fan test.'; }
+}
+document.getElementById('fanTest50').addEventListener('click', async (e) => { e.preventDefault(); fanTest(50); });
+document.getElementById('fanTest100').addEventListener('click', async (e) => { e.preventDefault(); fanTest(100); });
+document.getElementById('fanTestStop').addEventListener('click', async (e) => {
+  e.preventDefault();
+  const msg = document.getElementById('fanTestMsg');
+  try{
+    const r = await fetch('/test/override?enable=0');
+    msg.textContent = r.ok ? 'Override uit, regeling neemt weer over.' : ('Stop mislukt: ' + r.status);
+    loadStatus();
+  }catch(e){ msg.textContent = 'Fout tijdens stoppen.'; }
+});
 
 async function loadWifiStatus() {
   try {

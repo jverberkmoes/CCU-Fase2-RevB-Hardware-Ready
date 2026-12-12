@@ -34,8 +34,8 @@
 // PWM - HIER ZAT JE PROBLEEM
 // ===========================
 // Fan: P12 Pro wil 25 kHz, direct drive, niet via 2N2222A
-#define LEDC_FREQ_FAN     25000
-#define LEDC_BITS_FAN     12      // 0..4095
+#define LEDC_FREQ_FAN     25000   // 25 kHz voor P12 Pro fans
+#define LEDC_BITS_FAN     10      // 0..1023 - FIX 13-12: 12-bit @ 25kHz kan NIET (80MHz/4096=19,5kHz). 10-bit wel.
 #define FAN_ACTIVE_LOW    0       // 0 = direct, 1 = via inverterende transistor
 
 // Heater: weerstand, 100 Hz is meer dan genoeg voor DFR0457
@@ -47,14 +47,14 @@
 // ===========================
 // Fan - Arctic P12 Pro
 // ===========================
-#define FAN_PULSES_PER_REV   2
+#define FAN_PULSES_PER_REV   2    // Arctic P12 Pro heeft 2 pulsen per omwenteling
 #define FAN_MIN_PCT          12   // Onder ~12% valt hij stil, P12 Pro: 0 RPM onder 5%
-#define FAN_KICK_THRESH_PCT  30   // Vanaf 30% eerst even kick-start
+#define FAN_KICK_THRESH_PCT  12   // FIX 13-12: was 30, nu 12. Ook baseline 15% krijgt nu een kick, anders start P12 Pro niet vanuit stilstand.
 #define FAN_KICK_MS          500  // 0,5 sec op 100%
 #define FAN_BASELINE         15   // Rustige circulatie, was 30% = veel lawaai
-#define FAN_MAX_PCT          100
-#define FAN_SAFE_PCT_ON_TSFAIL  60
-#define FAN_MIN_PCT_ON_RHFAIL   20
+#define FAN_MAX_PCT          100  // Maximaal 100% voor de fans
+#define FAN_SAFE_PCT_ON_TSFAIL  60 // Veilig percentage voor fans bij touchscreen-fout
+#define FAN_MIN_PCT_ON_RHFAIL   20 // Minimale fan-snelheid bij RV-fout
 
 // Tacho: periode-meting. 600 RPM = 50ms, 3000 RPM = 10ms
 // Filter: negeer pulsen korter dan 4ms (storing) of langer dan 90ms
