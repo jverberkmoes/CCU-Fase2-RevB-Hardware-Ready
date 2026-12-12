@@ -22,8 +22,8 @@
 // I2C bussen voor 2x SHT45, allebei op adres 0x44
 #define I2C0_SDA  8
 #define I2C0_SCL  9
-#define I2C1_SDA  6
-#define I2C1_SCL  7
+#define I2C1_SDA  15
+#define I2C1_SCL  16
 #define SHT45_I2C_ADDR_44  0x44
 
 // Nextion display - Serial1 of Serial2, pas aan naar je bedrading

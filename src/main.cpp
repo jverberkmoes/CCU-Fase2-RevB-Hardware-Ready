@@ -112,6 +112,8 @@ void setHeaterLimit(uint8_t lim) { g_heaterSoftLimitPct = constrain(lim, 0, 100)
 // ===========================
 // Fan RPM - periode-meting (FIX 3)
 // ===========================
+volatile uint32_t g_fan1PulseCount = 0;
+volatile uint32_t g_fan2PulseCount = 0;
 volatile uint32_t g_fan1LastUs = 0;
 volatile uint32_t g_fan1PeriodUs = 0;
 volatile bool g_fan1New = false;
@@ -136,12 +138,14 @@ static float median5(float *b) {
 }
 
 void IRAM_ATTR fan1TachIsr() {
+  g_fan1PulseCount++;
   uint32_t now = micros();
   uint32_t p = now - g_fan1LastUs;
   if (p >= TACH_MIN_US && p <= TACH_MAX_US) { g_fan1PeriodUs = p; g_fan1New = true; }
   g_fan1LastUs = now;
 }
 void IRAM_ATTR fan2TachIsr() {
+  g_fan2PulseCount++;
   uint32_t now = micros();
   uint32_t p = now - g_fan2LastUs;
   if (p >= TACH_MIN_US && p <= TACH_MAX_US) { g_fan2PeriodUs = p; g_fan2New = true; }
@@ -224,14 +228,12 @@ void applyOutputs() {
   // Kick 1: opstarten vanuit 0 (nu ook bij baseline 15%, thresh=12 in config.h)
   if (g_fanAppliedPct == 0 && fanTarget >= FAN_KICK_THRESH_PCT && FAN_KICK_MS > 0)
     g_fanKickUntilMs = nowMs + FAN_KICK_MS;
-  // Kick 2 - FIX 13-12: fans bevolen maar beide RPM=0 -> ze staan stil (stiction).
-  // Elke 5 sec opnieuw 0,5 sec 100% kick, anders komen ze nooit los.
-  if (fanTarget > 0 && g_fan1Rpm == 0 && g_fan2Rpm == 0 && nowMs > 10000 &&
-      nowMs - g_lastStallKickMs > 5000 && FAN_KICK_MS > 0) {
-    g_lastStallKickMs = nowMs;
-    g_fanKickUntilMs = nowMs + FAN_KICK_MS;
-    Serial.println("[FAN] Stall-kick: bevolen maar RPM=0, 100% kick 500ms");
-  }
+  // Kick 2 VERWIJDERD 13-12 Jos: dit veroorzaakte het jojo-en op 50%.
+  // Reden: Fan2 tacho geeft altijd 0 (geen pulsen), dus de code dacht steeds
+  // "fans staan stil" en gaf elke 5 sec een 100% kick. Ook met 1 fan alleen.
+  // Alleen Kick 1 (opstart vanuit 0) blijft. Een kapotte tacho mag nooit
+  // de PWM gaan sturen. Tacho is alleen meten, geen regelen.
+  (void)g_lastStallKickMs;
   uint8_t fanOut = (nowMs < g_fanKickUntilMs) ? 100 : fanTarget;
   if (fanOut > 0 && fanOut < FAN_MIN_PCT) fanOut = FAN_MIN_PCT;
   g_fanAppliedPct = fanOut;
@@ -393,6 +395,8 @@ void handleStatus() {
   doc["fan_applied_pct"] = (int)g_fanAppliedPct; // FIX 13-12: wat echt op GPIO11 staat (100% tijdens kick)
   doc["sensor1_err"] = (int)g_sht1Err;
   doc["sensor2_err"] = (int)g_sht2Err;
+  doc["fan1_tach_pulses"] = (int)g_fan1PulseCount; // FIX 13-12: loopt dit op? Zo niet, geen tacho-pulsen
+  doc["fan2_tach_pulses"] = (int)g_fan2PulseCount;
   doc["fan2_pct"] = S.fanCmdPct; // Fase 2: 1 PWM-signaal (GPIO11) stuurt beide fans gelijk aan
   doc["sensor1_temp_C"] = state.sensor1Temp;
   doc["sensor1_rh_pct"] = state.sensor1Hum;
@@ -734,6 +738,11 @@ void loop() {
     d.ipAddress = (WiFi.status()==WL_CONNECTED) ? WiFi.localIP().toString() : WiFi.softAPIP().toString();
     d.wifiMode = (WiFi.status()==WL_CONNECTED) ? "STA" : "AP";
     d.uptimeSeconds = millis()/1000; d.faults = S.faults;
+    // FIX 13-12: tacho-waarschuwing, geen kick. Zo zie je in /log of Fan2 tacho dood is.
+    if (S.fanCmdPct > 0) {
+      if (g_fan1Rpm == 0) Serial.println("[TACH] Waarschuwing: Fan1 bevolen maar RPM=0 (geen pulsen?)");
+      if (g_fan2Rpm == 0) Serial.println("[TACH] Waarschuwing: Fan2 bevolen maar RPM=0 (geen pulsen?) - Fan2 draait wel, dus tacho-lijn kapot / geen pull-up / verkeerde pin");
+    }
     updateNextion(d);
     logInfoSnapshot();
   }
