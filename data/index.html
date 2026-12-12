@@ -1,0 +1,256 @@
+<!--------------------------------------------------------------------->
+<!-- Project   : Climate_Control_Welding_Filler_Materials_Fase_2     -->
+<!-- Author    : Jos Verberkmoes                                     -->
+<!-- File      : \data\index.html                                    -->
+<!-- Purpose   : PlatformIO Project Status Page                      -->
+<!-- Fixes v1.1: - 2 sensoren apart zichtbaar (S1 + S2)              -->
+<!--             - Regeling blijft op GEMIDDELDE (zoals in main.cpp) -->
+<!--             - Fan 1% + Fan 2% zichtbaar, 1 PWM-signaal GPIO11   -->
+<!--               stuurt beide fans gelijk aan                      -->
+<!--             - Fault-fix: parseInt(faults_hex,16) i.p.v.         -->
+<!--               tekstvergelijking met '0x0'                       -->
+<!--             - Route-fix: /wifi-status i.p.v. /wifi/status       -->
+<!--             - Route-fix: /alarm-reset i.p.v. /alarm/reset       -->
+<!--------------------------------------------------------------------->
+
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Status • Climate Control</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <div class="card header">
+      <h1>Climate Control – Welding Filler Materials <span class="badge">LIVE Status</span></h1>
+      <p class="sub">Arcnick Welding BV</p>
+      <div class="buttonblue"><a href="/log">Log</a></div>
+      <div class="buttonblue"><a href="/guide.html">Guide</a></div>
+      <div class="buttonblue"><a href="/fan-heater-testing.html">Fan &amp; Heater testing</a></div>
+    </div>
+
+    <div class="card">
+      <h2>Status — Regelwaarde (gemiddelde)</h2>
+      <p><small>De regeling in main.cpp gebruikt het gemiddelde van Sensor 1 + Sensor 2. Valt één sensor weg, dan regelt hij op de overgebleven sensor.</small></p>
+      <div class="grid">
+        <div class="kv"><label>Temperatuur (gem.)</label><div><strong id="t">--.-</strong> °C</div></div>
+        <div class="kv"><label>Setpoint temp</label><div><strong id="sp">--.-</strong> °C</div></div>
+        <div class="kv"><label>Relatieve vochtigheid (gem.)</label><div><strong id="rh">--.-</strong> %</div></div>
+        <div class="kv"><label>Setpoint RV</label><div><strong id="spHum">--</strong> %</div></div>
+        <div class="kv"><label>Heater</label><div><strong id="heat">--</strong> % (toegepast: <strong id="heatApplied">--</strong> %)</div></div>
+        <div class="kv"><label>Faults</label><div>
+          <code class="mono" id="faults">0x0</code>
+          <span id="latched" class="badge" style="display:none">ALARM</span>
+        </div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Sensoren</h2>
+      <div class="grid">
+        <div class="kv"><label>Sensor 1 — Temp</label><div><strong id="s1Temp">--.-</strong> °C</div></div>
+        <div class="kv"><label>Sensor 1 — RV</label><div><strong id="s1Hum">--.-</strong> %</div></div>
+        <div class="kv"><label>Sensor 2 — Temp</label><div><strong id="s2Temp">--.-</strong> °C</div></div>
+        <div class="kv"><label>Sensor 2 — RV</label><div><strong id="s2Hum">--.-</strong> %</div></div>
+        <div class="kv"><label>Verschil Temp (S1 − S2)</label><div><strong id="deltaTemp">--.-</strong> °C</div></div>
+        <div class="kv"><label>Verschil RV (S1 − S2)</label><div><strong id="deltaHum">--.-</strong> %</div></div>
+      </div>
+      <small>Tip: loopt het verschil structureel op, dan drijft één sensor weg of zit er een luchtstroom-verschil in de kast.</small>
+    </div>
+
+    <div class="card">
+      <h2>Fans — beide gelijk aangestuurd</h2>
+      <p><small>1 PWM-signaal op GPIO11 (FAN_PIN) stuurt Fan 1 + Fan 2. Fan % is dus voor beide gelijk, RPM kan wel verschillen.</small></p>
+      <div class="grid">
+        <div class="kv"><label>Fan 1</label><div><strong id="fan">--</strong> %</div></div>
+        <div class="kv"><label>Fan 2</label><div><strong id="fan2Pct">--</strong> %</div></div>
+        <div class="kv"><label>Fan 1 RPM</label><div><strong id="fanRpm">--</strong> RPM</div></div>
+        <div class="kv"><label>Fan 2 RPM</label><div><strong id="fan2Rpm">--</strong> RPM</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Status Climate Control Unit</h2>
+      <div class="section-title"><div class="line"></div></div>
+      <p>
+        <span id="faultBadge" class="badge-alarm" style="display:none;">ALARM</span>
+        <span id="ipBadge" class="badge-ip" style="display:none;"></span>
+      </p>
+      <button id="resetBtn">Alarm resetten</button>
+      <small id="resetMsg"></small>
+      <small><br>Reset vereist Basic Auth (zelfde login als Heater-pagina) als HTTP_PROTECT_RESET = 1 in main.cpp.</small>
+    </div>
+
+    <div class="card">
+      <h2>Setpoints</h2>
+      <div class="section-title"><div class="line"></div></div>
+      <label>Temp setpoint (10 - 50 C) <input type="number" id="inTemp" step="0.5" min="10" max="50" value="28"></label>
+      <label>RV setpoint (20 - 70 %) <input type="number" id="inHum" step="1" min="20" max="70" value="35"></label>
+      <button id="saveSetpointsBtn">Setpoints opslaan</button>
+      <small>Stuurt naar /setpoints. Werkt alleen met de nieuwe main.cpp (Optie 1).</small>
+    </div>
+
+    <div class="card">
+      <h2>WiFi-instellingen (STA)</h2>
+      <div class="section-title"><div class="line"></div></div>
+      <label>SSID <input type="text" id="ssid"></label>
+      <label>Wachtwoord <input type="password" id="pass"></label>
+      <button id="saveBtn">Opslaan &amp; Herstart</button>
+      <small>Bij mislukte verbinding valt het systeem terug op SoftAP (ClimateControl-AP).</small>
+    </div>
+
+    <div class="card">
+      <h2>Heater limiet weergave</h2>
+      <div class="section-title"><div class="line"></div></div>
+      <div>Max. PWM: <strong id="lim">--</strong>% &nbsp; </div>
+      <small>Deze limiet voorkomt overbelasting van de PSU. Aanpassen kan via de Heater-pagina (Basic Auth vereist).</small>
+      <div class="section-title"><div class="line"></div></div>
+      <p><div class="buttonblue"><a href="/heater-limiet.html">Heater limiet setting</a></div></p>
+    </div>
+
+    <footer>
+      <a>© Arcnick Welding BV — Created by Jos Verberkmoes - Distrian - Version: 2026-12-11 v1.1 (2 sensoren + fault-fix)</a>
+    </footer>
+  </main>
+
+<script>
+function setText(id, val){
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.textContent = val;
+}
+function fmt1(x){
+  return (typeof x === 'number' && isFinite(x)) ? x.toFixed(1) : '--.-';
+}
+function fmt0(x){
+  return (typeof x === 'number' && isFinite(x)) ? String(Math.round(x)) : '--';
+}
+// FIX v1.1: faults als getal beoordelen, niet als tekst.
+// main.cpp stuurt "0x0", "0x1", "0x2" enz. (zonder voorloopnullen).
+// parseInt("0x0",16) = 0 -> geen alarm. parseInt("0x00000000",16) = 0 -> ook geen alarm.
+function hasFault(hexStr){
+  if (!hexStr) return false;
+  const v = parseInt(String(hexStr), 16);
+  return isFinite(v) && v !== 0;
+}
+
+async function loadStatus(){
+  try{
+    const r = await fetch('/status');
+    const j = await r.json();
+    setText('t', fmt1(j.temp_C));
+    setText('sp', fmt1(j.setpoint_C));
+    setText('rh', fmt1(j.rh_pct));
+    setText('spHum', fmt0(j.hum_setpoint_pct));
+
+    // NIEUW v1.1: sensoren apart. Vereist main_updated.cpp (nieuwe velden).
+    // Met oude firmware blijven deze velden undefined -> netjes '--.-'.
+    setText('s1Temp', fmt1(j.sensor1_temp_C));
+    setText('s1Hum', fmt1(j.sensor1_rh_pct));
+    setText('s2Temp', fmt1(j.sensor2_temp_C));
+    setText('s2Hum', fmt1(j.sensor2_rh_pct));
+
+    // Verschil S1 - S2, alleen als beide sensoren een waarde hebben
+    const dT = (typeof j.sensor1_temp_C === 'number' && typeof j.sensor2_temp_C === 'number')
+      ? j.sensor1_temp_C - j.sensor2_temp_C : NaN;
+    const dH = (typeof j.sensor1_rh_pct === 'number' && typeof j.sensor2_rh_pct === 'number')
+      ? j.sensor1_rh_pct - j.sensor2_rh_pct : NaN;
+    setText('deltaTemp', fmt1(dT));
+    setText('deltaHum', fmt1(dH));
+
+    // Fans: beide gelijk. fan2_pct komt uit main_updated.cpp,
+    // fallback naar fan_pct zodat oude firmware ook blijft werken.
+    setText('fan', fmt0(j.fan_pct));
+    setText('fan2Pct', fmt0(j.fan2_pct !== undefined ? j.fan2_pct : j.fan_pct));
+    setText('fanRpm', fmt0(j.fan_rpm));
+    setText('fan2Rpm', fmt0(j.fan2_rpm));
+    setText('heat', fmt0(j.heater_pct));
+    setText('heatApplied', fmt0(j.heater_applied_pct));
+    setText('faults', j.faults_hex ?? '0x0');
+    setText('lim', (j.heater_limit_pct !== undefined) ? String(j.heater_limit_pct) : '--');
+
+    const lat = document.getElementById('latched');
+    if (lat) lat.style.display = j.latched ? 'inline-block' : 'none';
+
+    const ipB = document.getElementById('ipBadge');
+    if (ipB) {
+      if (j.ip) { ipB.textContent = (j.wifi_mode || '') + ' - IP: ' + j.ip; ipB.style.display = 'inline-block'; }
+      else ipB.style.display = 'none';
+    }
+    // FIX v1.1: faultBadge op waarde, niet op tekst
+    const fB = document.getElementById('faultBadge');
+    if (fB) fB.style.display = hasFault(j.faults_hex) ? 'inline-block' : 'none';
+
+    if (document.activeElement !== document.getElementById('inTemp') && typeof j.setpoint_C === 'number')
+      document.getElementById('inTemp').value = j.setpoint_C;
+    if (document.activeElement !== document.getElementById('inHum') && typeof j.hum_setpoint_pct === 'number')
+      document.getElementById('inHum').value = j.hum_setpoint_pct;
+  }catch(e){
+    // stil falen, vorige waarden blijven staan
+  }
+}
+
+async function loadWifiStatus() {
+  try {
+    // FIX v1.1: route in main.cpp is /wifi-status, niet /wifi/status
+    const r = await fetch('/wifi-status');
+    const j = await r.json();
+    document.getElementById('ssid').value = j.ssid || '';
+  } catch(e) {
+    console.error('wifi status error', e);
+  }
+}
+
+// FIX v1.1: route in main.cpp is /alarm-reset, niet /alarm/reset
+document.getElementById('resetBtn').addEventListener('click', async () => {
+  const msg = document.getElementById('resetMsg');
+  try {
+    const r = await fetch('/alarm-reset', { method: 'POST' });
+    if (r.ok) { msg.textContent = 'Alarm gereset.'; }
+    else if (r.status === 401) { msg.textContent = 'Reset mislukt: eerst inloggen (Basic Auth). Status: 401'; }
+    else { msg.textContent = 'Reset mislukt (temp nog te hoog?). Status: ' + r.status; }
+    loadStatus();
+  } catch(e) {
+    msg.textContent = 'Fout tijdens reset.';
+  }
+});
+
+document.getElementById('saveSetpointsBtn').addEventListener('click', async () => {
+  const temp = parseFloat(document.getElementById('inTemp').value);
+  const hum = parseFloat(document.getElementById('inHum').value);
+  if (isNaN(temp) || isNaN(hum)) { alert('Vul beide setpoints in'); return; }
+  try {
+    const r = await fetch('/setpoints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ temp_C: temp, hum_pct: hum })
+    });
+    alert(r.ok ? 'Setpoints opgeslagen' : 'Opslaan mislukt: ' + r.status);
+    loadStatus();
+  } catch(e) { alert('Fout tijdens opslaan'); }
+});
+
+document.getElementById('saveBtn').addEventListener('click', async () => {
+  const ssid = document.getElementById('ssid').value.trim();
+  const pass = document.getElementById('pass').value;
+  if(!ssid || !pass){ alert('SSID en wachtwoord invullen'); return; }
+  try {
+    const r = await fetch('/settings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ssid: ssid, pass: pass })
+    });
+    const j = await r.json();
+    if(j.ok){ alert('WiFi instellingen opgeslagen.\nDe controller start opnieuw op.'); }
+    else { alert('Opslaan mislukt'); }
+  } catch(e) { alert('Fout tijdens opslaan'); console.error(e); }
+});
+
+loadStatus();
+loadWifiStatus();
+setInterval(loadStatus, 2000);
+</script>
+</body>
+</html>

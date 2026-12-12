@@ -1,0 +1,41 @@
+<!----------------------------------------------------------------->
+<!--Project   : Climate_Control_Welding_Filler_Materials_Fase_2  --> 
+<!--Author    : Jos Verberkmoes                                  -->  
+<!--Subject   : Climate Control - Welding Filler Materials       --> 
+<!--Created   : 23 November 2025                                 --> 
+<!--Updated   : 23 November 2026                                 --> 
+<!--File      : \data\settings_auth.html                         -->  
+<!--Purpose   : PlaformIO Project Settings Auth Page             --> 
+<!--Sources   : Dronebot Workshop, ChatGPT, tuned with Co-Pilot  --> 
+<!----------------------------------------------------------------->
+
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html lang="nl"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/style.css">
+</head><body>
+<main>
+  <section class="card">
+    <h1>HTTP Basic Auth</h1>
+    <p>Wijzig de gebruikersnaam en het wachtwoord voor beveiligde endpoints (zoals <code>/settings</code>).</p>
+    <label>Gebruikersnaam<input id="user" placeholder="admin"></label>
+    <label>Wachtwoord<input id="pass" type="password" placeholder="climate"></label>
+    <p><button id="save">Opslaan</button> <small id="msg"></small></p>
+    <small>Let op: credentials worden onversleuteld in NVS opgeslagen. Gebruik een uniek wachtwoord.</small>
+  </section>
+</main>
+<script>
+document.getElementById('save').onclick = async ()=>{
+  const msg = document.getElementById('msg');
+  msg.textContent = 'opslaan...';
+  const body = {user: document.getElementById('user').value, pass: document.getElementById('pass').value};
+  try{
+    const r = await fetch('/settings-auth',{method:'POST',headers:{'Content-Type':'application/json'},body: JSON.stringify(body)});
+    const j = await r.json();
+    if(r.status===200 && j.ok){ msg.textContent = 'Opgeslagen.'; }
+    else { msg.textContent = 'Fout: ' + (j.error || 'ongeldig'); }
+  }catch(e){ msg.textContent = 'Verbinding mislukt'; }
+};
+</script>
+</body>
+</html>

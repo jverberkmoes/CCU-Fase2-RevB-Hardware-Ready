@@ -1,0 +1,284 @@
+/* Project   : Climate_Control_Welding_Filler_Materials_Fase_2 */
+/* Author    : Jos Verberkmoes                                 */
+/* Subject   : Climate Control - Welding Filler Materials      */
+/* Created   : 23 November 2025                                */
+/* Updated   : 23 November 2026                                */
+/* File      : \data\style.css                                 */
+/* Purpose   : PlaformIO Project style sheet declarations      */
+/* Sources   : Dronebot Workshop, ChatGPT, tuned with Co-Pilot */
+
+/* ===== Theme ===== */
+:root{
+  /* Dark blue base + yellow accents declarations */
+  --bg:#0b1220;                               /* page background */
+  --card:#121a2e;                             /* card background */
+  --card-2:#17233f;                           /* secondary card */
+  --text:#e6edf7;                             /* body text */
+  --muted:#9fb0d0;                            /* muted text */
+  --accent:#ffd54a;                           /* warm yellow (OLED top band vibe) */
+  --accent-2:#f9c938;                         /* accent hover */
+  --shadow:#000a;                             /* subtle shadow */
+  --ok:#3ddc97;                               /* ok green */
+  --bad:#ff6b6b;                              /* error red */
+  --link:#5fb3ff;                             /* link color */
+  --link-2:#7fc0ff;                           /* link hover */
+  --mono:ui-monospace,Consolas,Menlo,monospace; /* monospaced font */  
+  --sans:system-ui,"Segoe UI",Roboto,Arial;     /* sans-serif font */
+}
+
+/* ===== CSS: Alarm badge styling ===== */
+.badge-alarm{
+  display:inline-block; 
+  padding:.2rem .5rem; 
+  border-radius:999px; 
+  font-weight:700; 
+  font-size:.8rem;
+  background:var(--bad); 
+  color:#fff; 
+  margin-left:.3rem; 
+  box-shadow:0 1px 6px #0005;
+}
+.badge-ok{
+  display:inline-block; 
+  padding:.2rem .5rem; 
+  border-radius:999px; 
+  font-weight:700; 
+  font-size:.8rem;
+  background:var(--ok); 
+  color:#012; margin-left:.3rem;
+}
+
+/* ===== Layout ===== */
+html,body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  margin:0
+}
+
+main{
+  max-width:980px;
+  margin:24px auto;
+  padding:0 16px
+}
+
+.card{
+  background:var(--card);
+  border-radius:16px;
+  padding:16px 14px;
+  margin-bottom:16px;
+  box-shadow:0 8px 24px var(--shadow);
+  border:1px solid #1f2b4a
+}
+
+.card.header{
+  position:relative;
+  overflow:hidden
+}
+
+.card.header::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:0;
+  width:100%;
+  height:6px;
+  background:var(--accent);
+  box-shadow:0 2px 0 #0004 inset;
+}
+
+h1{
+  font-size:1.25rem;
+  margin:0 0 .4rem
+}
+
+.sub{
+  color:var(--muted);
+  font-size:.95rem;
+  margin:0 0 .8rem
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:  repeat(2,minmax(0,1fr));
+  gap:.8rem
+
+}
+@media (min-width:720px)
+  { .grid{
+          grid-template-columns:repeat(3,minmax(0,1fr));
+        } 
+  }
+
+.kv{
+  background:var(--card-2);
+  border-radius:12px;
+  padding:.9rem;
+  border:1px solid #22345e
+}
+
+label{
+  display:block;
+  margin:.35rem 0
+}
+
+input{
+  width:100%;
+  padding:.55rem .6rem;
+  border-radius:10px;
+  border:1px solid #2a3a62;
+  background:#0e1730;
+  color:var(--text)
+
+}
+button{
+  padding:.6rem 1rem;
+  border:0;
+  border-radius:10px;
+  cursor:pointer;
+  background:var(--accent);
+  color:#1b1b1b;
+  font-weight:600
+}
+
+button:hover{
+  background:var(--accent-2)
+}
+
+small{
+  color:var(--muted)
+
+}
+.mono{
+  font-family:var(--mono)
+}
+
+.ok{
+  color:var(--ok)
+} 
+
+.bad{
+  color:var(--bad)
+}
+
+.badge{
+  display:inline-block;
+  background:var(--accent);
+  color:#112; 
+  padding:.2rem .5rem;
+  border-radius:999px;
+  font-weight:700;
+  font-size:.8rem;
+  margin-left:.3rem
+}
+/* Link-knoppen (lichtblauw) */
+.buttonblue {
+  display:inline-block;
+  padding:.6rem 1rem;
+  border:0;
+  border-radius:10px;
+  background:var(--link);
+  color:#0b1220; /* donkerblauw tekst voor contrast */
+  font-weight:600;
+  text-decoration:none;
+}
+.buttonblueblue{ 
+  background:var(--link-2); 
+}
+
+/* Log highlights */
+.log-info  { color: var(--ok); }
+.log-warn  { color: var(--accent); }
+.log-error { color: var(--bad); }
+/* optioneel: achtergrondjes */
+/* .log-warn  { background: #ffd54a22; } */
+/* .log-error { background: #ff6b6b22; } */
+
+/* ===== Accent lines (OLED vibe) ===== */
+.section-title{
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  margin:.2rem 0 .6rem
+}
+.line{
+  flex:1;
+  height:2px;
+  background:linear-gradient(90deg,var(--accent),transparent);
+  opacity:.65
+}
+
+/* ===== IP badge (klein, ingetogen) ===== */
+.badge-ip {
+  display: inline-block; 
+  padding: .15rem .45rem; 
+  border-radius: 999px; 
+  background: var(--card-2); 
+  border: 1px solid #22345e;
+  color: var(--muted);
+  font-size: .8rem;
+  box-shadow: 0 1px 3px #0004;
+  vertical-align: middle;
+}
+
+/* ===== Logging box ===== */
+.logbox {
+  max-height: 420px;
+  min-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap; /* houdt regels, wrapt lange lijnen */
+}
+
+/* ===== Mini-grafiek (sparkline) ===== */
+.chart {
+  width: 100%;
+  height: 140px;               /* visuele hoogte (CSS) */
+  background: var(--card-2);
+  border: 1px solid #22345e;
+  border-radius: 12px;
+  display: block;
+}
+.chart-legend {
+  display:flex;
+  gap: 1rem;
+  align-items: center;
+  margin-top: .4rem;
+  color: var(--muted);
+  font-size: .9rem;
+}
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 999px; display:inline-block;
+}
+.legend-blue { background: var(--link); }
+.legend-yellow { background: var(--accent); }
+.legend-grid { background: #ffffff22; border: 1px solid #ffffff55; }
+
+/* ===== Footer ===== */
+footer{
+  margin:10px 2px;
+  color:var(--muted);
+  font-size:.9rem
+}
+a{
+  color:var(--accent);
+  text-decoration:none
+}
+a:hover
+{
+  color:var(--accent-2)
+}
+
+/* ===== Toggle-highlights ===== */
+.dim { opacity: .35; }
+.bold { font-weight: 700; }
+.ch-blue { color: var(--link); }
+.ch-yellow { color: var(--accent); }
+
+/* ==== Fan test sliders =====*/
+.slider-row { display:flex; gap:1rem; align-items:center; flex-wrap:wrap; }
+.slider { flex:1; }
+.valpill { display:inline-block; min-width:4ch; text-align:right; padding:.2rem .5rem;
+           border-radius:999px; background:var(--card-2); border:1px solid #22345e; }
+.rpm-ok { color: var(--ok); } .rpm-bad { color: var(--bad); }
+
+/* Einde style.css */

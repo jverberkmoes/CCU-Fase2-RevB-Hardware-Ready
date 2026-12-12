@@ -1,0 +1,208 @@
+<!----------------------------------------------------------------->
+<!--Project   : Climate_Control_Welding_Filler_Materials_Fase_2  --> 
+<!--Author    : Jos Verberkmoes                                  -->  
+<!--Subject   : Climate Control - Welding Filler Materials       --> 
+<!--Created   : 23 November 2025                                 --> 
+<!--Updated   : 23 November 2026                                 --> 
+<!--File      : \data\heater-limiet.html                         -->  
+<!--Purpose   : PlaformIO Project Heater Limit Page              --> 
+<!--Sources   : Dronebot Workshop, ChatGPT, tuned with Co-Pilot  --> 
+<!----------------------------------------------------------------->
+
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Heater-limiet • Climate Control</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+        <div class="card header">
+            <h1>Climate Control – Welding Filler Materials <span class="badge">LIVE Heater</span></h1>
+            <p class="sub">Arcnick Welding BV</p>      
+            <!-- Navigatie: van Heater Limiet naar Status -->
+            <div class="buttonblue">
+                 <a href="/index.html">Status</a>
+            </div>
+            <!-- Navigatie: van Heater Limiet naar Log -->
+            <div class="buttonblue">
+                 <a href="/log.html">Log</a>
+            </div>
+            <!-- Navigatie: van Heater Limiet naar Guide -->
+            <div class="buttonblue">
+                 <a href="/guide.html">Guide</a>
+            </div>
+           <!-- Navigatie: Van Heater Limiet naar Fan-Heater-testing -->
+            <div class="buttonblue">
+                 <a href="/fan-heater-testing.html">Fan & Heater testing</a>
+            </div>     
+        </div>
+  <div class="card header">
+    <h1>Heater‑limiet instellen</h1>
+    <div class="sub">Beperk het max. PWM‑percentage van de heater (blijft bewaard in NVS)</div>
+  </div>
+  <div class="card">
+    <div class="section-title"><strong>Limiet</strong> <span class="line"></span></div>
+    <label for="lim">Huidige limiet: <strong id="val">--</strong>%</label>
+    <input id="lim" type="range" min="0" max="100" step="1" value="65" />
+    <small>Richtwaarde: 65% ≈ 65 W ⇒ ~5,4 A bij 12 V</small>
+
+    <div style="margin-top:.8rem; display:flex; gap:.4rem; flex-wrap:wrap">
+      <button type="button" data-preset="50" class="buttonblue">50%</button>
+      <button type="button" data-preset="60" class="buttonblue">60%</button>
+      <button type="button" data-preset="65" class="buttonblue">65%</button>
+      <button type="button" data-preset="70" class="buttonblue">70%</button>
+      <button type="button" data-preset="75" class="buttonblue">75%</button>
+
+      <span style="flex:1"></span>
+      <button id="save" type="button">Opslaan</button>
+    </div>
+    <div id="msg" style="margin-top:.6rem"></div>
+  </div>
+
+  <!-- Toggle + mini-grafiek alleen hier -->
+  <div class="card">
+    <div class="section-title"><strong>Weergave heater‑trend</strong><span class="line"></span></div>
+    <div style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin-bottom:.6rem">
+      <button id="viewApplied" type="button" class="buttonblue">Focus: Applied</button>
+      <button id="viewLimit"   type="button" class="buttonblue">Focus: Limiet</button>
+      <small>Wissel de visuele nadruk op de mini‑grafiek tussen toegepast (applied) en limiet.</small>
+    </div>
+    <canvas id="heaterChart" class="chart"></canvas>
+    <div class="chart-legend">
+      <span><span class="legend-dot legend-blue"></span> Toegepaste PWM (%)</span>
+      <span><span class="legend-dot legend-yellow"></span> Limietlijn (%)</span>
+      <span><span class="legend-dot legend-grid"></span> Grid 0/25/50/75/100 %</span>
+    </div>
+    <small>Blauwe lijn = daadwerkelijk uitgestuurde heater‑PWM na soft‑start; gele lijn = ingestelde limiet.</small>
+  </div>
+
+  <footer>
+     <a>© Arcnick Welding BV — Created by Jos Verberkmoes - Distrian - Version: 2025-12-09v1.0 (Maud's verjaardag)</a> 
+  </footer>
+</main>
+
+<script>
+// ===== UI helpers voor limiet =====
+const elLim = document.getElementById('lim');
+const elVal = document.getElementById('val');
+const elMsg = document.getElementById('msg');
+function setVal(v){ elVal.textContent = v; elLim.value = v; }
+function info(msg, ok=true){ elMsg.textContent = msg; elMsg.className = ok ? 'ok' : 'bad'; }
+
+async function loadLimit(){
+  try{
+    const r = await fetch('/heater/limit');
+    const j = await r.json();
+    setVal(j.limit_pct ?? 65);
+  }catch(e){ info('Kon limiet niet laden', false); }
+}
+document.querySelectorAll('button[data-preset]').forEach(b=>{
+  b.addEventListener('click', ()=> setVal(b.dataset.preset));
+});
+elLim.addEventListener('input', ()=> setVal(elLim.value));
+document.getElementById('save').addEventListener('click', async ()=>{
+  const v = parseInt(elLim.value,10);
+  try{
+    const r = await fetch('/heater/limit', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({limit_pct:v})
+    });
+    if (r.status === 401) { info('Authorisatie vereist: log in en probeer opnieuw.', false); return; }
+    const j = await r.json();
+    if (j.ok) info('Heater‑limiet opgeslagen: ' + j.limit_pct + '%');
+    else info('Opslaan mislukt', false);
+  }catch(e){ info('Netwerkfout bij opslaan', false); }
+});
+
+// ===== MINI-GRAFIEK + TOGGLE (Applied/Limiet) =====
+const chartEl = document.getElementById('heaterChart');
+const ctx = chartEl.getContext('2d');
+const dpr = Math.max(window.devicePixelRatio || 1, 1);
+const MAX_POINTS = 20;
+const series = [];
+let lastLimit = null;
+let viewMode = 'applied'; // 'applied' of 'limit'
+
+// Thema-kleuren uit CSS variabelen
+const css = getComputedStyle(document.documentElement);
+const colBG      = css.getPropertyValue('--card-2').trim() || '#17233f';
+const colGrid    = '#ffffff33';
+const colText    = css.getPropertyValue('--muted').trim() || '#9fb0d0';
+const colApplied = css.getPropertyValue('--link').trim()   || '#5fb3ff';
+const colLimit   = css.getPropertyValue('--accent').trim() || '#ffd54a';
+
+function resizeCanvas(){ const cssH=140; chartEl.style.height=cssH+'px'; chartEl.width=Math.floor(chartEl.clientWidth*dpr); chartEl.height=Math.floor(cssH*dpr); }
+window.addEventListener('resize', ()=> { resizeCanvas(); drawChart(); });
+resizeCanvas();
+
+function clamp(v,min,max){ return Math.max(min, Math.min(max, v)); }
+function mapY(pct,H,PADT,PADB){ const usableH=H-PADT-PADB; return PADT + (1 - clamp(pct,0,100)/100) * usableH; }
+
+function pushSample(appliedPct, limitPct){
+  if (typeof appliedPct !== 'number') return;
+  if (typeof limitPct === 'number') lastLimit = limitPct;
+  series.push({applied: appliedPct, limit: (limitPct ?? lastLimit ?? 65)});
+  if (series.length > MAX_POINTS) series.shift();
+  drawChart();
+}
+
+function drawChart(){
+  const W=chartEl.width,H=chartEl.height; const PADL=40*dpr,PADR=10*dpr,PADT=10*dpr,PADB=24*dpr;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle=colBG; ctx.fillRect(0,0,W,H);
+
+  // grid
+  const steps=[0,25,50,75,100];
+  ctx.save(); ctx.strokeStyle=colGrid; ctx.lineWidth=1;
+  steps.forEach(p=>{
+    const y=mapY(p,H,PADT,PADB);
+    ctx.beginPath(); ctx.moveTo(PADL,y); ctx.lineTo(W-PADR,y); ctx.stroke();
+    ctx.fillStyle=colText; ctx.font=`${12*dpr}px system-ui, Segoe UI, Roboto, Arial`;
+    ctx.textAlign='right'; ctx.textBaseline='middle';
+    ctx.fillText(p+'%', PADL-6*dpr, y);
+  });
+  ctx.restore();
+
+  if (series.length<2) return;
+  const N=series.length, plotW=(W-PADL-PADR), dx=plotW/(N-1);
+
+  const limitAlpha   = (viewMode==='limit')   ? 1.00 : 0.45;
+  const appliedAlpha = (viewMode==='applied') ? 1.00 : 0.45;
+  const limitWidth   = (viewMode==='limit')   ? 3.0*dpr : 2.0*dpr;
+  const appliedWidth = (viewMode==='applied') ? 3.0*dpr : 2.0*dpr;
+
+  // Limiet (geel)
+  ctx.save(); ctx.globalAlpha=limitAlpha; ctx.strokeStyle=colLimit; ctx.lineWidth=limitWidth; ctx.beginPath();
+  for(let i=0;i<N;i++){ const x=PADL+i*dx; const y=mapY(clamp(series[i].limit,0,100),H,PADT,PADB); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke(); ctx.restore();
+
+  // Applied (blauw)
+  ctx.save(); ctx.globalAlpha=appliedAlpha; ctx.strokeStyle=colApplied; ctx.lineWidth=appliedWidth; ctx.beginPath();
+  for(let i=0;i<N;i++){ const x=PADL+i*dx; const y=mapY(clamp(series[i].applied,0,100),H,PADT,PADB); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+  ctx.stroke(); ctx.restore();
+}
+
+// Toggle-knoppen
+document.getElementById('viewApplied')?.addEventListener('click', ()=>{
+  viewMode = 'applied'; drawChart();
+});
+document.getElementById('viewLimit')?.addEventListener('click', ()=>{
+  viewMode = 'limit'; drawChart();
+});
+
+// Poll status voor de grafiek
+async function poll(){
+  try{
+    const r = await fetch('/status');
+    const j = await r.json();
+    if (j.heater_applied_pct !== undefined) pushSample(j.heater_applied_pct, j.heater_limit_pct);
+  }catch(e){ /* stil falen */ }
+}
+loadLimit();
+poll();
+setInterval(poll, 1000);
+</script>
+</body>

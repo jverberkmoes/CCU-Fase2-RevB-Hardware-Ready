@@ -1,0 +1,197 @@
+<!----------------------------------------------------------------->
+<!--Project   : Climate_Control_Welding_Filler_Materials_Fase_2  --> 
+<!--Author    : Jos Verberkmoes                                  -->  
+<!--Subject   : Climate Control - Welding Filler Materials       --> 
+<!--Created   : 23 November 2025                                 --> 
+<!--Updated   : 23 November 2026                                 --> 
+<!--File      : \data\fan-heater-testing.html                    -->  
+<!--Purpose   : PlaformIO Project Heater Limit Page              --> 
+<!--Sources   : Dronebot Workshop, ChatGPT, tuned with Co-Pilot  --> 
+<!----------------------------------------------------------------->
+
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fan & Heater Testing • Climate Control</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main>
+      <div class="card header">
+       <h1>Climate Control – Welding Filler Materials <span class="badge">LIVE Fan & Heater Testing</span ></h1>
+          <p class="sub">Arcnick Welding BV</p>
+          <!-- Navigatie: Van Guide naar Status -->
+            <div class="buttonblue">
+                 <a href="/index.html">Status</a>
+            </div>
+			    <!-- Navigatie: Van Guide naar Log -->
+            <div class="buttonblue">
+                 <a href="/log.html">Log</a>
+            </div>
+          </div>
+      </div>
+
+      <div class="card header">
+        <h1>Fan & Heater Test</h1>
+        <div class="sub">Handmatig Fan en Heater PWM instellen en RPM uitlezen (override-modus)</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title"><strong>Fan</strong><span class="line"></span></div>
+        <div class="slider-row">
+        <label for="fan">PWM (%)</label>
+        <input id="fan" class="slider" type="range" min="0" max="100" step="1" value="0" />
+        <span class="valpill"><strong id="fanVal">0</strong>%</span>
+        <button id="fanZero" type="button">Fan 0%</button>
+        <button id="fanFull" type="button">Fan 100%</button>
+      </div>
+      <small>Tip: zet van 0 → ≥70% voor een goede start (kick-start is actief).</small>
+      <b></b>
+      <small>De Fan kan ook afzonderlijk worden ingesteld via /test/pwm?fan=XX.</small>
+      <small>De Fan ingesteld op 0%.</small>
+      <div id="msg" style="margin-top:.6rem"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-title"><strong>Heater</strong><span class="line"></span></div>
+    <div class="slider-row">
+      <label for="heat">PWM (%)</label>
+      <input id="heat" class="slider" type="range" min="0" max="100" step="1" value="0" />
+      <span class="valpill"><strong id="heatVal">0</strong>%</span>
+      <button id="heatZero" type="button">Heater 0%</button>
+      <button id="heatFull" type="button">Heater 100%</button>
+    </div>
+    <small>De Heater kan ook afzonderlijk worden ingesteld via /test/pwm?heat=XX.</small>
+    <small>De Heater ingesteld op 0%.</small>
+  </div>
+
+  <div class="card">
+    <div class="section-title"><strong>Live status</strong><span class="line"></span></div>
+    <div>Fan: <strong id="fanPct">--</strong>%  &nbsp;|&nbsp;
+         RPM: <strong id="fanRpm" class="rpm-bad">--</strong></div>
+    <div>Heater: <strong id="heaterPct">--</strong>% &nbsp;|&nbsp;
+         Limiet: <strong id="heaterLim">--</strong>%</div>
+  </div>
+
+  <footer>
+     <a>© Arcnick Welding BV — Created by Jos Verberkmoes - Distrian - Version: 2025-12-09v1.0 (Maud's verjaardag)</a> 
+  </footer>
+</main>
+
+<script>
+// DOM elements
+const elFan    = document.getElementById('fan');
+const elFanVal = document.getElementById('fanVal');
+const elHeat   = document.getElementById('heat');
+const elHeatVal= document.getElementById('heatVal');
+const elFanMsg  = document.getElementById('fanMsg');
+const elHeatMsg = document.getElementById('heatMsg');
+
+function setText(id,val){ const el=document.getElementById(id); if(el) el.textContent=val; }
+
+// Fan slider -> /test/pwm?fan=XX
+async function sendFan(pct){
+  try{
+    const r = await fetch(`/test/pwm?fan=${pct}`);
+    const j = await r.json();
+    setText('fanMsg', `Fan ingesteld op ${j.fan_pct}%`);
+  }catch(e){ setText('fanMsg','Fout bij instellen fan'); }
+}
+
+// Fan slider events
+elFan.addEventListener('input', ()=>{
+  const v = parseInt(elFan.value,10); 
+  elFanVal.textContent = v;
+  setText('fanMsg', `Fan ingesteld op ${v}%`);
+});
+
+// Fan slider change event -> send to ESP32
+elFan.addEventListener('change', ()=>{
+  sendFan(parseInt(elFan.value,10));
+});
+
+// Heater slider -> /test/pwm?heat=XX
+async function sendHeat(pct){
+  try{
+    const r = await fetch(`/test/pwm?heat=${pct}`);
+    if(!r.ok) throw new Error(`HTTP ${r.status}`);
+    const j = await r.json();
+    setText('heatMsg', `Heater ingesteld op ${pct}%`);
+  }catch(e){
+    setText('heatMsg', 'Fout bij instellen heater');
+    console.error('sendHeat:', e);
+  }
+}
+
+// Heater slider events
+elHeat.addEventListener('input', ()=>{
+  const v = parseInt(elHeat.value,10);
+  elHeatVal.textContent = v;
+  setText('heatMsg', `Heater ingesteld op ${v}%`);
+});
+
+// Heater slider change event -> send to ESP32
+elHeat.addEventListener('change', ()=>{
+  sendHeat(parseInt(elHeat.value,10));
+});
+
+document.getElementById('heatZero').addEventListener('click', ()=>{
+  elHeat.value = 0;
+  elHeat.dispatchEvent(new Event('input'));
+  sendHeat(0);
+});
+document.getElementById('heatFull').addEventListener('click', ()=>{
+  elHeat.value = 100;
+  elHeat.dispatchEvent(new Event('input'));
+  sendHeat(100);
+});
+
+document.getElementById('fanZero').addEventListener('click', ()=>{
+  elFan.value=0; elFan.dispatchEvent(new Event('input')); sendFan(0);
+});
+document.getElementById('fanFull').addEventListener('click', ()=>{
+  elFan.value=100; elFan.dispatchEvent(new Event('input')); sendFan(100);
+});
+
+// Status poll incl. RPM
+async function pollStatus(){
+  try{
+    const r = await fetch('/status');
+    const j = await r.json();
+    setText('fanPct',    j.fan_pct ?? '--');
+    setText('fanRpm',    j.fan_rpm ?? '--');
+    setText('heaterPct', j.heater_pct ?? '--');
+    setText('heaterLim', j.heater_limit_pct ?? '--');
+    const rpmEl = document.getElementById('fanRpm');
+    const rpm = parseInt(j.fan_rpm ?? 0, 10);
+    rpmEl.classList.toggle('rpm-ok',  rpm>0);
+    rpmEl.classList.toggle('rpm-bad', rpm<=0);
+  }catch(e){}
+}
+pollStatus();
+setInterval(pollStatus, 1000);
+
+// Terug naar regeling (als je die route hebt)
+const regOnButton = document.getElementById('regOn');
+if(regOnButton){
+  regOnButton.addEventListener('click', async ()=>{
+    try{
+      const r = await fetch('/test/override?enable=0');
+      if(!r.ok) throw new Error(`HTTP ${r.status}`);
+      const j = await r.json();
+setText('fanMsg',
+        j.ok ? 'Regeling weer actief'
+             : 'Kon regeling niet activeren');
+    }catch(e){
+setText('fanMsg',
+        'Fout bij terug naar regeling');
+      console.error('regOn:', e);
+    }
+  });
+}
+</script>
+</body>
+</html>
+

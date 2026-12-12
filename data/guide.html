@@ -1,0 +1,237 @@
+<!----------------------------------------------------------------->
+<!--Project   : Climate_Control_Welding_Filler_Materials_Fase_2  --> 
+<!--Author    : Jos Verberkmoes                                  --> 
+<!--Subject   : Climate Control - Welding Filler Materials       --> 
+<!--Created   : 23 November 2025                                 --> 
+<!--Updated   : 23 November 2026                                 --> 
+<!--File      : \data\guide.html                                 --> 
+<!--Purpose   : PlaformIO Project Guide Page                     --> 
+<!--Sources   : Dronebot Workshop, ChatGPT, tuned with Co-Pilot  -->   
+<!----------------------------------------------------------------->
+
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Climate Control Log</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main>
+    <div class="card header">
+       <h1>Climate Control – Welding Filler Materials <span class="badge">LIVE Guide</span></h1>
+          <p class="sub">Arcnick Welding BV</p>
+          <!-- Navigatie: Van Guide naar Status -->
+            <div class="buttonblue">
+                 <a href="/index.html">Status</a>
+            </div>
+			    <!-- Navigatie: Van Guide naar Log -->
+            <div class="buttonblue">
+                 <a href="/log.html">Log</a>
+            </div>
+          <!-- Navigatie: Van Guide naar Fan & Heater testing -->     
+          </div>
+                  <div class="buttonblue">
+                 <a href="/fan-heater-testing.html">Fan & Heater testing</a>
+            </div>    
+    </div>
+    <div class="card">
+      <h2>Guide</h2>
+          <div class="section-title"><div class="line"></div></div>
+          <div>
+			      <p>
+				      <br><a><b>General Recommendations</b></a></br>
+            <div>  
+				      <a>Keep performance and properties when being stored properly under the described conditions.</a>
+              <a>For storage conditions or periods deviating from recommended,a visual control and a welding test can verity the functionality.</a> 
+              <a>Depending on the type and individual properties of the material longer storage periods can be accepted.</a>
+              <a>The stan date of the storage period is the date where the consumables arrive at the ordering company.</a>
+              <a>The storage management should follow the first in first out principle to avoid over-aging.</a>
+            </p>
+          </div>  
+          <div> 
+              <br><a><b>Basic guidelines and Storage Condition</b></a></br> 
+          <div>
+          <div>
+             <ul>
+                <li>Welding consumables should be kept in their undamaged original packaging.</li>
+                <li>The storage environment must be dry, clean, and free of dust.</li>
+                <li>No direct exposure to sunlight.</li> 
+                <li>No direct contact of the packaging with walls and floor.</li> 
+                <li>Welding consumables must be stored frost free.</li> 
+                <li>Temperature drops below the dew point should be avoided.</li>
+              </ul>
+           </div>
+        <table>
+           <tr>
+            <th>Temperature</th>
+            <th></th>
+            <th>Relativ humidity</th>
+           </tr>
+            <tr>
+              <td> 5-15 &#x2103  </td>
+              <td>        </td>  
+              <td>< 50% RH</td> 
+            </tr> 
+            <tr>
+              <td>18-25 &#x2103 </td>
+              <td>        </td>
+              <td>< 60% RH</td>
+            </tr>
+            <tr>
+              <td>25-35 &#x2103</td>
+              <td>        </td>
+              <td>< 40% RH</td>
+            </tr>
+            <tr>
+              <td>   >35 &#x2103</td>
+              <td>      </td>
+              <td>< 30%</td>
+            </tr>
+        </table>
+        </div>
+        <br><a><b>Climate Control System description</b></a></br>
+        <ul>
+          <li>The Climate Control System (CCU), once powerd on, operates fully autonomous.</li> 
+          <li>The CCU is a scalable prototype of which its software forms the kernel.</li> 
+          <li>It controls the climate of the storage environment within the basic guidelines.</li>
+          <li>The WiFi network connection will be eastablished either by STA of SoftAP</li>
+          <li>In STA mode the system connects to the local network and gets an IP address from the DHCP server.</li>
+          <li>In SoftAP mode the system creates its own WiFi network (ClimateCtrl_WF) with a default password (wfmaterials).</li>
+          <li>In SoftAP mode the deafult IP-address is 192.168.4.1 which is it's gateway</li>
+          <li>Via the web interface the user can monitor the status and change the WiFi settings.</li>
+          <li>When changing the WiFi settings the system will restart and try to connect to the new network.</li>
+          <li>If the connection fails it will fall back to SoftAP mode.</li>
+          <li>Inside the case a NVS-reset button is provided to erase NVS (Non-Volatile Storage) which resets WiFi credentials</li>
+          <li>On top of the case a potentiometer is provide for adjusting the temperature setpoint</li>
+          <li>In the web interface the heater can be set to max 75% due to power limitations (220V Max 6A)</li>
+          <li>In the web interface the user can also reset alarms.</li>
+          <li>When an alarm is active the ALARM badge will be shown.</li>
+          <li>Alarms are latched and must be reset manually after the cause has been resolved.</li>
+          <li>The current IP address is shown in the IP badge.</li>
+          <li>The system measures temperature and relative humidity with a high-accuracy sensor continously.</li>
+       </ul>
+       <div> 
+        <br><a><b>The Climate Control Unit (CCU) components</b></a></br>
+        <ul>
+          <li>Housing the microcontroller, sensor, heater, fan and PSU</li>
+          <li>Climate Control Unit (CCU) with microcontroller and WiFi</li>
+          <li>High-accuracy temperature and humidity sensor (ATH20) for precise climate monitoring</li> 
+          <li>PTC Heater to maintain the desired temperature within the storage environment</li>
+          <li>Fan to ensure proper air circulation and uniform climate conditions</li>
+          <li>Microcontroller (ESP32) with WiFi capability for remote monitoring and control</li>
+          <li>NVS-Reset push-button</li>    
+          <li>Temperature setpoint potentiometer</li>
+          <li>Fan and Heater control circuitry</li>
+          <li>Web interface for monitoring and configuration</li>
+          <li>Power Supply Unit (PSU)</li>
+          </ul>
+        </div>
+
+        <footer>
+           <a>© Arcnick Welding BV — Created by Jos Verberkmoes - Distrian - Version: 2025-12-09v1.0 (Maud's verjaardag)</a> 
+        </footer>
+  </main>
+  
+<script>
+let paused = false;
+const logEl    = document.getElementById('logbox');
+const statsEl  = document.getElementById('stats');
+const pauseBtn = document.getElementById('pauseBtn');
+const clearBtn = document.getElementById('clearBtn');
+const filterEl = document.getElementById('filter');
+const quickBtns = Array.from(document.querySelectorAll('button[data-q]'));
+
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? 'Hervatten' : 'Pauzeren';
+});
+clearBtn.addEventListener('click', () => { logEl.textContent = ''; });
+
+quickBtns.forEach(btn => {
+  btn.addEventListener('click', () => { filterEl.value = btn.dataset.q; });
+});
+
+// Converteer filter string naar matcher
+function makeMatcher(q) {
+  if (!q) return () => true;
+  q = q.trim();
+  // regex syntax: /pattern/flags
+  if (q.startsWith('/') && q.lastIndexOf('/') > 0) {
+    const last = q.lastIndexOf('/');
+    const pat  = q.slice(1, last);
+    const flg  = q.slice(last+1);
+    try {
+      const re = new RegExp(pat, flg);
+      return (line) => re.test(line);
+    } catch { /* invalid regex */ }
+  }
+  // plain substring (case-insensitive)
+  const needle = q.toLowerCase();
+  return (line) => line.toLowerCase().includes(needle);
+}
+
+// Highlighten van levels
+function highlight(line) {
+  if (/\[ERROR\]/.test(line)) return `<span class="log-error">${escapeHTML(line)}</span>`;
+  if (/\[WARN\]/.test(line))  return `<span class="log-warn">${escapeHTML(line)}</span>`;
+  if (/\[INFO\]/.test(line))  return `<span class="log-info">${escapeHTML(line)}</span>`;
+  return escapeHTML(line);
+}
+
+function escapeHTML(s) {
+  return s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+}
+
+function isNearBottom(el) {
+  return (el.scrollTop + el.clientHeight) >= (el.scrollHeight - 8);
+}
+
+async function tickLog() {
+  if (paused) return;
+  try {
+    const t0  = performance.now();
+    const res = await fetch('/log', { cache: 'no-store' });
+    const txt = await res.text();
+    const t1  = performance.now();
+
+    const lines = txt.split('\n');
+    const match = makeMatcher(filterEl.value);
+
+    // Render gefilterde regels met highlighting
+    const wasBottom = isNearBottom(logEl);
+    logEl.innerHTML = lines.filter(l => match(l)).map(highlight).join('\n');
+    if (wasBottom) logEl.scrollTop = logEl.scrollHeight;
+
+    statsEl.textContent = `Lines: ${lines.length} — ${Math.round(t1 - t0)} ms`;
+  } catch (e) {
+    statsEl.textContent = 'Log ophalen mislukt';
+  }
+}
+setInterval(tickLog, 1000);
+tickLog();
+
+// Netwerk + alarm (zelfde als index)
+async function updateStatusAndNet() {
+  try {
+    const r = await fetch('/status'); const s = await r.json();
+    const alarm = (s.latched === true) || (String(s.faults_hex).toLowerCase() !== '0x0');
+    const faultEl = document.getElementById('faultBadge');
+    faultEl.style.display = alarm ? 'inline-block' : 'none';
+
+    const ipEl = document.getElementById('ipBadge');
+    if (s.wifi_mode === 'STA') {
+      ipEl.textContent = `Connected IP ${s.ip}`;
+      ipEl.style.display = 'inline-block';
+    } else {
+      ipEl.textContent = `SoftAP IP ${s.ip}`;
+      ipEl.style.display = 'inline-block';
+    }
+  } catch {}
+}
+updateStatusAndNet();
+setInterval(updateStatusAndNet, 3000);
+</script>
+</body>
+</html>
