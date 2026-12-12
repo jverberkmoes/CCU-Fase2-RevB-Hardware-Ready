@@ -1,5 +1,7 @@
 // Project   : Climate_Control_Welding_Filler_Materials_Fase_2
 // Author    : Jos Verberkmoes
+// Created   : 23 November 2025
+// Updated   : 12 December 2026
 // File      : include/config.h
 // Purpose   : Alle vaste instellingen op 1 plek
 // Let op    : Vul je eigen WiFi / web-login hieronder in, deel dit
@@ -89,12 +91,12 @@
 #define HISTORY_INTERVAL_MS (4UL * 3600UL * 1000UL) // Elke 4 uur loggen
 
 // VUL HIER JE EIGEN GEGEVENS IN - NIET DELEN
-#define DEFAULT_WIFI_SSID  "VUL_IN"
-#define DEFAULT_WIFI_PASS  "VUL_IN"
+#define DEFAULT_WIFI_SSID  "Distrian"
+#define DEFAULT_WIFI_PASS  "QKNKEKJD"
 #define DEFAULT_AP_SSID    "ClimateControl-AP"
-#define DEFAULT_AP_PASS    "VUL_IN"
-#define DEFAULT_HTTP_USER  "VUL_IN"
-#define DEFAULT_HTTP_PASS  "VUL_IN"
+#define DEFAULT_AP_PASS    "wfmaterials"
+#define DEFAULT_HTTP_USER  "admin"
+#define DEFAULT_HTTP_PASS  "climate"
 
 #define AUTH_USE_NVS 1
 #define FORCE_NVS_ERASE_ON_BOOT 0
