@@ -21,11 +21,11 @@
 // LET OP naamgeving FeatherS3D (pinout-kaart), dit was de verwarring:
 //   Board I2C1 = onderste Stemma QT, SDA=IO8,  SCL=IO9,  voeding = hoofd-LDO 3V3 (altijd aan)
 //                Hier zit ook de MAX17048 fuel gauge op, adres 0x36. Dat is normaal!
-//   Board I2C2 = bovenste Stemma QT, SCL=IO15, SDA=IO16, voeding = LDO2 3V3
+//   Board I2C2 = bovenste Stemma QT, SDA=IO16, SCL=IO15, voeding = LDO2 3V3
 //                LET OP: hier zaten SDA/SCL omgedraaid in v1.3/v1.4!
 //                Pinout-kaart, van boven naar beneden:
 //                  I2C1: SCL,  SDA,  3V3, GND   (SCL=IO9,  SDA=IO8)
-//                  I2C2: IO15, IO16, 3V3, GND   (dus IO15=SCL, IO16=SDA)
+//                  I2C2: IO15, IO16, 3V3, GND   (dus IO15=SDA, IO16=SCL)
 //                LDO2 staat UIT bij boot en moet eerst aan via IO39, anders krijgt
 //                sensor 2 geen voeding (alleen parasitaire voeding via SDA/SCL).
 // In de code: I2CBus0 = board I2C1 = sensor 1, I2CBus1 = board I2C2 = sensor 2.
