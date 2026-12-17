@@ -1,7 +1,5 @@
 // Project   : Climate_Control_Welding_Filler_Materials_Fase_2
 // Author    : Jos Verberkmoes
-// Created   : 23 November 2025
-// Updated   : 12 December 2026
 // File      : include/config.h
 // Purpose   : Alle vaste instellingen op 1 plek
 // Let op    : Vul je eigen WiFi / web-login hieronder in, deel dit
@@ -20,10 +18,22 @@
 #define FAN2_TACH_PIN  38  // Tacho Fan-2, externe 10k pull-up naar 3.3V
 
 // I2C bussen voor 2x SHT45, allebei op adres 0x44
-#define I2C0_SDA  8
-#define I2C0_SCL  9
-#define I2C1_SDA  15
-#define I2C1_SCL  16
+// LET OP naamgeving FeatherS3D (pinout-kaart), dit was de verwarring:
+//   Board I2C1 = onderste Stemma QT, SDA=IO8,  SCL=IO9,  voeding = hoofd-LDO 3V3 (altijd aan)
+//                Hier zit ook de MAX17048 fuel gauge op, adres 0x36. Dat is normaal!
+//   Board I2C2 = bovenste Stemma QT, SCL=IO15, SDA=IO16, voeding = LDO2 3V3
+//                LET OP: hier zaten SDA/SCL omgedraaid in v1.3/v1.4!
+//                Pinout-kaart, van boven naar beneden:
+//                  I2C1: SCL,  SDA,  3V3, GND   (SCL=IO9,  SDA=IO8)
+//                  I2C2: IO15, IO16, 3V3, GND   (dus IO15=SCL, IO16=SDA)
+//                LDO2 staat UIT bij boot en moet eerst aan via IO39, anders krijgt
+//                sensor 2 geen voeding (alleen parasitaire voeding via SDA/SCL).
+// In de code: I2CBus0 = board I2C1 = sensor 1, I2CBus1 = board I2C2 = sensor 2.
+#define I2C1_SDA  8
+#define I2C1_SCL  9
+#define I2C2_SDA  16
+#define I2C2_SCL  15
+#define LDO2_PWR_EN_PIN 39  // IO39 = LDO2 Power Enable, HIGH = LDO2 3V3 aan (I2C2 + RGB LED)
 #define SHT45_I2C_ADDR_44  0x44
 
 // Nextion display - Serial1 of Serial2, pas aan naar je bedrading
@@ -34,8 +44,8 @@
 // PWM - HIER ZAT JE PROBLEEM
 // ===========================
 // Fan: P12 Pro wil 25 kHz, direct drive, niet via 2N2222A
-#define LEDC_FREQ_FAN     25000   // 25 kHz voor P12 Pro fans
-#define LEDC_BITS_FAN     10      // 0..1023 - FIX 13-12: 12-bit @ 25kHz kan NIET (80MHz/4096=19,5kHz). 10-bit wel.
+#define LEDC_FREQ_FAN     25000
+#define LEDC_BITS_FAN     10      // 0..1023 - 12-bit @ 25kHz kan NIET op ESP32-S3 (max 19,5kHz)
 #define FAN_ACTIVE_LOW    0       // 0 = direct, 1 = via inverterende transistor
 
 // Heater: weerstand, 100 Hz is meer dan genoeg voor DFR0457
@@ -47,14 +57,14 @@
 // ===========================
 // Fan - Arctic P12 Pro
 // ===========================
-#define FAN_PULSES_PER_REV   2    // Arctic P12 Pro heeft 2 pulsen per omwenteling
+#define FAN_PULSES_PER_REV   2
 #define FAN_MIN_PCT          12   // Onder ~12% valt hij stil, P12 Pro: 0 RPM onder 5%
-#define FAN_KICK_THRESH_PCT  12   // FIX 13-12: was 30, nu 12. Ook baseline 15% krijgt nu een kick, anders start P12 Pro niet vanuit stilstand.
+#define FAN_KICK_THRESH_PCT  12   // Ook baseline 15% krijgt kick, anders start P12 Pro niet
 #define FAN_KICK_MS          500  // 0,5 sec op 100%
 #define FAN_BASELINE         15   // Rustige circulatie, was 30% = veel lawaai
-#define FAN_MAX_PCT          100  // Maximaal 100% voor de fans
-#define FAN_SAFE_PCT_ON_TSFAIL  60 // Veilig percentage voor fans bij touchscreen-fout
-#define FAN_MIN_PCT_ON_RHFAIL   20 // Minimale fan-snelheid bij RV-fout
+#define FAN_MAX_PCT          100
+#define FAN_SAFE_PCT_ON_TSFAIL  60
+#define FAN_MIN_PCT_ON_RHFAIL   20
 
 // Tacho: periode-meting. 600 RPM = 50ms, 3000 RPM = 10ms
 // Filter: negeer pulsen korter dan 4ms (storing) of langer dan 90ms
@@ -91,12 +101,12 @@
 #define HISTORY_INTERVAL_MS (4UL * 3600UL * 1000UL) // Elke 4 uur loggen
 
 // VUL HIER JE EIGEN GEGEVENS IN - NIET DELEN
-#define DEFAULT_WIFI_SSID  "Distrian"
-#define DEFAULT_WIFI_PASS  "QKNKEKJD"
+#define DEFAULT_WIFI_SSID  "VUL_IN"
+#define DEFAULT_WIFI_PASS  "VUL_IN"
 #define DEFAULT_AP_SSID    "ClimateControl-AP"
-#define DEFAULT_AP_PASS    "wfmaterials"
-#define DEFAULT_HTTP_USER  "admin"
-#define DEFAULT_HTTP_PASS  "climate"
+#define DEFAULT_AP_PASS    "VUL_IN"
+#define DEFAULT_HTTP_USER  "VUL_IN"
+#define DEFAULT_HTTP_PASS  "VUL_IN"
 
 #define AUTH_USE_NVS 1
 #define FORCE_NVS_ERASE_ON_BOOT 0

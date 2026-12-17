@@ -648,10 +648,32 @@ void setup() {
   attachInterrupt(FAN1_TACH_PIN, fan1TachIsr, FALLING);
   attachInterrupt(FAN2_TACH_PIN, fan2TachIsr, FALLING);
 
-  I2CBus0.begin(I2C0_SDA, I2C0_SCL, 100000);
-  I2CBus1.begin(I2C1_SDA, I2C1_SCL, 100000);
-  scanI2CBus(I2CBus0, "Bus0");
-  scanI2CBus(I2CBus1, "Bus1");
+  // =============================================
+  // FeatherS3D - LDO2 voedingsrail inschakelen
+  // Board I2C2 (sensor 2, SCL=IO15, SDA=IO16) wordt gevoed uit LDO2.
+  // LDO2 staat UIT bij boot. IO39 HIGH = LDO2 3V3 aan.
+  // Dit MOET gebeuren VOOR I2CBus1.begin() / scan / sht45_2.begin(),
+  // anders heeft sensor 2 geen voeding en krijg je err=270 / nan.
+  //
+  // Dit is exact wat de UM-library doet met:
+  //   #include <UMSeriesD.h>
+  //   UMSeriesD umseriesd;
+  //   umseriesd.begin();
+  //   umseriesd.setLDO2Power(true);
+  // Wij doen het direct via IO39, zonder extra library. Dat is hier
+  // veiliger, omdat umseriesd.begin() ook andere board-peripherals
+  // initialiseert (o.a. I2C voor de fuel gauge) en dat kan botsen met
+  // onze eigen TwoWire(0)/TwoWire(1) opzet hieronder.
+  // =============================================
+  pinMode(LDO2_PWR_EN_PIN, OUTPUT);
+  digitalWrite(LDO2_PWR_EN_PIN, HIGH);
+  Serial.println("[PWR] LDO2 aan (IO39 HIGH), I2C2 / sensor 2 krijgt nu 3V3");
+  delay(100);  // LDO2 + sensor 2 even laten opstarten voor de I2C-scan
+
+  I2CBus0.begin(I2C1_SDA, I2C1_SCL, 100000);  // board I2C1: sensor 1 + MAX17048 (0x36)
+  I2CBus1.begin(I2C2_SDA, I2C2_SCL, 100000);  // board I2C2: sensor 2, voeding via LDO2
+  scanI2CBus(I2CBus0, "I2C1 (sensor1)");
+  scanI2CBus(I2CBus1, "I2C2 (sensor2, LDO2)");
   sht45_1.begin(I2CBus0, SHT45_I2C_ADDR_44);
   sht45_2.begin(I2CBus1, SHT45_I2C_ADDR_44);
 
