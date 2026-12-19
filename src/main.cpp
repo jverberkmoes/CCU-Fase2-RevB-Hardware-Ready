@@ -1,5 +1,7 @@
 // Project : Climate_Control_Welding_Filler_Materials_Fase_2
 // Author  : Jos Verberkmoes
+// Created : 11 Decmeber 2026
+// Updated : 19 December 2026
 // File    : src/main.cpp - OPTIE 1, volledige versie
 // Doel    : Klimaatkast voor lasdraad - temp + RV regelen
 // Opbouw  : Laag 1 = fan/heater PWM (snel)
